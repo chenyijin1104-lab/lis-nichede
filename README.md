@@ -3,6 +3,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](pyproject.toml)
 [![CI](https://github.com/chenyijin1104-lab/lis-nichede/actions/workflows/ci.yml/badge.svg)](https://github.com/chenyijin1104-lab/lis-nichede/actions/workflows/ci.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25758449.svg)](https://doi.org/10.5281/zenodo.25758449)
 
 `lis_nichede` (`v0.3.0`) is an open-source, Scanpy/AnnData-native Python package and reproducible multi-organ analysis archive for separating epithelial-intrinsic microenvironmental signaling from lateral and 3D axial transcript-segmentation spillover in subcellular spatial transcriptomics (10x Xenium, NanoString CosMx, MERFISH).
 
