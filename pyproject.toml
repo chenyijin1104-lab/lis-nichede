@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lis-nichede"
+version = "0.3.0"
+description = "Lateral-Isolated Subcellular Spatial Niche-DE (LIS-NicheDE) and Cross-Organ Epithelial Plasticity Reprogramming Suite"
+readme = "README.md"
+license = {file = "LICENSE"}
+requires-python = ">=3.10"
+authors = [
+  {name = "Yijin Chen"},
+  {name = "Shibing Hou"},
+  {name = "Hongkun Li"},
+  {name = "Guangdong Tong", email = "tgd755@163.com"},
+  {name = "Weiqu Yuan", email = "szyuanweiqu@163.com"},
+  {name = "Danping Huang", email = "huangdanping@gdpu.edu.cn"},
+]
+dependencies = ["numpy>=1.24", "pandas>=2.0", "scipy>=1.10"]
+
+[project.optional-dependencies]
+spatial = ["anndata>=0.10"]
+dev = ["pytest>=7.0", "anndata>=0.10"]
+
+[project.urls]
+Homepage = "https://github.com/chenyijin1104-lab/lis-nichede"
+Repository = "https://github.com/chenyijin1104-lab/lis-nichede"
+Issues = "https://github.com/chenyijin1104-lab/lis-nichede/issues"

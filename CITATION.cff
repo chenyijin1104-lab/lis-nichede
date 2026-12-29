@@ -1,0 +1,37 @@
+cff-version: 1.2.0
+message: "If you use LIS-NicheDE or the pan-organ epithelial failed-repair benchmark in your research, please cite this software and the accompanying manuscript."
+title: "LIS-NicheDE: Lateral-Isolated Subcellular Spatial Niche Differential Expression"
+version: 0.3.0
+date-released: 2026-12-29
+license: MIT
+repository-code: "https://github.com/chenyijin1104-lab/lis-nichede"
+authors:
+  - family-names: Chen
+    given-names: Yijin
+    affiliation: "The First Affiliated Hospital of Guangdong Pharmaceutical University; The First Clinical Medical College, Guangdong Pharmaceutical University"
+  - family-names: Hou
+    given-names: Shibing
+    affiliation: "The First Affiliated Hospital of Guangdong Pharmaceutical University; The First Clinical Medical College, Guangdong Pharmaceutical University"
+  - family-names: Li
+    given-names: Hongkun
+    affiliation: "The First Affiliated Hospital of Guangdong Pharmaceutical University; The First Clinical Medical College, Guangdong Pharmaceutical University"
+  - family-names: Tong
+    given-names: Guangdong
+    email: tgd755@163.com
+    affiliation: "Shenzhen Traditional Chinese Medicine Hospital, Guangzhou University of Chinese Medicine"
+  - family-names: Yuan
+    given-names: Weiqu
+    email: szyuanweiqu@163.com
+    affiliation: "Department of Acupuncture, Shenzhen Traditional Chinese Medicine Hospital, The Fourth Clinical Medical College of Guangzhou University of Chinese Medicine"
+  - family-names: Huang
+    given-names: Danping
+    email: huangdanping@gdpu.edu.cn
+    affiliation: "The First Affiliated Hospital of Guangdong Pharmaceutical University; The First Clinical Medical College, Guangdong Pharmaceutical University"
+keywords:
+  - spatial-transcriptomics
+  - xenium
+  - cosmx
+  - anndata
+  - spillover-decontamination
+  - fibrosis
+  - epithelial-plasticity

@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+dist/
+build/
+.DS_Store
+*.h5ad
+*.parquet
+*.parquet.gz
+*.mtx.gz
+*.RDS
+*.tar
+*.tar.gz
