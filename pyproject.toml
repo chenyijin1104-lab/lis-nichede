@@ -27,3 +27,6 @@ dev = ["pytest>=7.0", "anndata>=0.10"]
 Homepage = "https://github.com/chenyijin1104-lab/lis-nichede"
 Repository = "https://github.com/chenyijin1104-lab/lis-nichede"
 Issues = "https://github.com/chenyijin1104-lab/lis-nichede/issues"
+
+[tool.setuptools.packages.find]
+include = ["lis_nichede*"]
