@@ -3,7 +3,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](pyproject.toml)
 [![CI](https://github.com/chenyijin1104-lab/lis-nichede/actions/workflows/ci.yml/badge.svg)](https://github.com/chenyijin1104-lab/lis-nichede/actions/workflows/ci.yml)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25758449.svg)](https://doi.org/10.5281/zenodo.25758449)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25780719.svg)](https://doi.org/10.5281/zenodo.25780719)
 
 `lis_nichede` (`v0.3.1`) is an open-source, Scanpy/AnnData-native Python package and reproducible multi-organ analysis archive for separating epithelial-intrinsic microenvironmental signaling from lateral and 3D axial transcript-segmentation spillover in subcellular spatial transcriptomics (10x Xenium, NanoString CosMx, MERFISH).
 
@@ -79,7 +79,7 @@ Across `18` deduplicated human kidney Xenium biopsies (`313,693` QC cells, `17,3
 
 | Method | Input Required | ECM FP (`/5`) | All-Neg FP (`/17`) | Active-6 TP | Active-6 F1 | All-7 F1 | 18-Biopsy Wall Time | Peak Memory |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Raw Xenium Full-Cell | Matrix | 5 (100%) | 6 (35.3%) | 6 | 0.667 | 0.632 | 0.116 s (19.0 s disk) | 3.5 MB heap (754 MB RSS) |
+| Raw Xenium Full-Cell | Matrix | 5 (100%) | 6 (35.3%) | 6 | 0.667 | 0.632 | 0.116 s (17.2 s disk) | 3.5 MB heap (754 MB RSS) |
 | Physical Nucleus-Only (drops 54.4% mRNAs) | Transcripts | 5 (100%) | 7 (41.2%) | 6 | 0.632 | 0.600 | 1.779 s (17.3 s disk) | 44.1 MB heap |
 | Proseg v3.2.0 (Expected, 12-thread Rust) | 3D Transcripts | 5 (100%) | 11 (64.7%) | 6 | 0.522 | 0.500 | 6,063.8 s | 3.82 GB OS RSS |
 | Proseg v3.2.0 (Self-Typed, n = 16 biopsies) | 3D Transcripts | 5 (100%) | 7 (41.2%) | 6 (7/7 All-7) | 0.632 | 0.667 | 6,063.8 s | 3.82 GB OS RSS |

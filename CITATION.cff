@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use LIS-NicheDE or the pan-organ epithelial failed-repair benchmark in your research, please cite this software and the accompanying manuscript."
 title: "LIS-NicheDE: Lateral-Isolated Subcellular Spatial Niche Differential Expression"
 version: 0.3.1
-doi: "10.5281/zenodo.25758448"
+doi: "10.5281/zenodo.25780719"
 date-released: 2026-12-30
 license: MIT
 repository-code: "https://github.com/chenyijin1104-lab/lis-nichede"
