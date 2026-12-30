@@ -1,4 +1,4 @@
-"""Local PC (D:\, 0 cost) Runner Part 4:
+"""Local PC (./data_raw, 0 cost) Runner Part 4:
 Kang et al. Nat Commun 2024 (Zenodo 10651059, 17.36 GB):
 - atlas_dataset.tar (10.55 GB): 30 cancer types / ~1,000 tumors single-cell atlas
 - spatial_dataset.tar (2.55 GB): Pan-cancer spatial transcriptomics

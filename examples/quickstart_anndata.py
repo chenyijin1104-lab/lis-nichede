@@ -4,10 +4,12 @@ Run from the repository root:
     python examples/quickstart_anndata.py
 """
 from pathlib import Path
+import sys
 import numpy as np
 import pandas as pd
 from scipy import sparse
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from lis_nichede import apply_lis_gate, run_lis_nichede_adata
 
 try:

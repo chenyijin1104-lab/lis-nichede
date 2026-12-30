@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lis-nichede"
-version = "0.3.0"
+version = "0.3.1"
 description = "Lateral-Isolated Subcellular Spatial Niche-DE (LIS-NicheDE) and Cross-Organ Epithelial Plasticity Reprogramming Suite"
 readme = "README.md"
 license = {file = "LICENSE"}

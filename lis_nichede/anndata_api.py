@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 from scipy import sparse
 
-from .spatial import apply_lis_gate, run_paired_niche_de
+from .spatial import run_paired_niche_de
 
 DEFAULT_STROMAL_NEG_CTRLS: tuple[str, ...] = (
     "COL1A1", "COL1A2", "COL3A1", "FN1", "POSTN",
@@ -38,7 +38,9 @@ def _bh_fdr(pvals: np.ndarray) -> np.ndarray:
 
 def _to_dense_subset(adata, genes: list[str], layer: str | None = None) -> pd.DataFrame:
     """Extract only requested genes as a float64 DataFrame without densifying full X."""
-    var_idx = [adata.var_names.get_loc(g) for g in genes]
+    if not adata.var_names.is_unique:
+        raise ValueError("adata.var_names contains duplicate gene names; call adata.var_names_make_unique() first.")
+    var_idx = [int(adata.var_names.get_loc(g)) for g in genes]
     mat = adata.layers[layer] if layer is not None else adata.X
     sub = mat[:, var_idx]
     if sparse.issparse(sub):
@@ -67,50 +69,25 @@ def run_lis_nichede_adata(
     r_lesion_excl: float = 30.0,
     r_immune_excl: float = 20.0,
     min_cells_per_arm: int = 5,
+    min_nonzero_units: int = 5,
     spillover_ratio_cap: float = 1.0,
+    is_log1p: bool = False,
+    bh_scope: str = "all",
     key_added: str | None = "lis_nichede",
     inplace: bool = True,
 ) -> pd.DataFrame:
     """Run LIS-NicheDE directly on a Scanpy/Squidpy AnnData object.
 
-    Parameters
-    ----------
-    adata : anndata.AnnData
-        Single-cell spatial AnnData with coordinates in ``adata.obsm[spatial_key]``
-        (in microns) or explicit ``xy_cols`` in ``adata.obs``.
-    unit_col : str
-        Column in ``adata.obs`` identifying independent biological units
-        (e.g., ``patient``, ``biopsy``, ``donor``, or ``fov``).
-    cell_type_col : str
-        Column in ``adata.obs`` holding cell-type labels.
-    normal_epi_types : Sequence[str]
-        Morphologically normal target epithelial label(s).
-    niche_types : Sequence[str]
-        Adjacent stromal/myofibroblast niche cell label(s).
-    target_genes : Sequence[str]
-        Candidate epithelial target genes to test.
-    lesion_epi_types : Sequence[str], optional
-        Already-transitioned lesion epithelial label(s) excluded within ``r_lesion_excl``.
-    immune_types : Sequence[str], optional
-        Immune infiltrate label(s) excluded within ``r_immune_excl``.
-    neg_ctrl_genes : Sequence[str] or None, optional
-        Opposite-compartment negative-control genes (defaults to canonical stromal ECM markers).
-    spatial_key : str, default ``"spatial"``
-        Key in ``adata.obsm`` containing 2D ``(x, y)`` micron coordinates.
-    xy_cols : tuple[str, str] or None, optional
-        Explicit ``(x_col, y_col)`` in ``adata.obs``; overrides ``spatial_key`` if set.
-    layer : str or None, optional
-        Layer in ``adata.layers`` to use instead of ``adata.X``.
-    key_added : str or None, default ``"lis_nichede"``
-        Key under ``adata.uns`` where the result DataFrame is stored when ``inplace=True``.
-
-    Returns
-    -------
-    pd.DataFrame
-        Unit-paired results across ``M1_Naive_AllEpi``, ``M2_NormalEpi_NoIso``, and
-        ``M3_LIS_NicheDE``, with within-method Benjamini-Hochberg ``q_bh`` and
-        ``log2_epi_to_fibro`` ratios.
+    Benjamini-Hochberg ``q_bh_raw`` is computed on raw paired Wilcoxon p-values
+    prior to post-hoc compartment-specificity gating (``q_bh = 1.0`` where
+    ``spillover_gated`` is True), matching ``STAR Methods`` and ``apply_lis_gate``.
+    Set ``bh_scope="separate"`` to adjust target genes and negative-control genes
+    in separate BH families rather than across the combined panel (``"all"``).
     """
+    if bh_scope not in ("all", "separate"):
+        raise ValueError("bh_scope must be 'all' or 'separate'.")
+    if not adata.var_names.is_unique:
+        raise ValueError("adata.var_names contains duplicate gene names; call adata.var_names_make_unique() first.")
     if neg_ctrl_genes is None:
         neg_ctrl_genes = [g for g in DEFAULT_STROMAL_NEG_CTRLS if g in adata.var_names]
     tgt = [g for g in dict.fromkeys(target_genes) if g in adata.var_names]
@@ -156,13 +133,18 @@ def run_lis_nichede_adata(
         r_lesion_excl=r_lesion_excl,
         r_immune_excl=r_immune_excl,
         min_cells_per_arm=min_cells_per_arm,
+        min_nonzero_units=min_nonzero_units,
         spillover_ratio_cap=spillover_ratio_cap,
+        is_log1p=is_log1p,
     )
     if not res.empty:
-        res["log2_epi_to_fibro"] = np.log2(np.clip(res["epi_to_fibro_ratio"].values, 1e-12, 1e12))
-        res["q_bh"] = 1.0
-        for m_name, grp in res.groupby("method").groups.items():
-            res.loc[grp, "q_bh"] = _bh_fdr(res.loc[grp, "wilcoxon_p"].values)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            res["log2_epi_to_fibro"] = np.log2(res["epi_to_fibro_ratio"].values.astype(np.float64))
+        res["q_bh_raw"] = 1.0
+        group_cols = ["method", "gene_class"] if bh_scope == "separate" else ["method"]
+        for _, grp in res.groupby(group_cols).groups.items():
+            res.loc[grp, "q_bh_raw"] = _bh_fdr(res.loc[grp, "wilcoxon_p_raw"].values)
+        res["q_bh"] = np.where(res["spillover_gated"].values, 1.0, res["q_bh_raw"].values)
     if inplace and key_added:
         adata.uns[key_added] = res
     return res

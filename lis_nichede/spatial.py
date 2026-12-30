@@ -1,17 +1,4 @@
-"""LIS-NicheDE: Lateral-Isolated Subcellular Spatial Niche Differential Expression.
-
-Separates authentic epithelial-intrinsic microenvironmental signaling from lateral
-transcript-segmentation spillover in subcellular spatial transcriptomics (10x Xenium,
-NanoString CosMx, MERFISH) by combining:
-1. Strict compartment-purity gating and zero-overlap spatial exclusion buffers
-   (excluding target epithelial cells within r_iso of both already-transitioned
-   lesion epithelium and immune infiltrates).
-2. Within-FOV / within-donor paired Wilcoxon & exact sign-flip permutation testing
-   comparing near-niche (<= r_near) vs far-niche (> r_far) isolated normal epithelium.
-3. Empirical Spillover Calibration using opposite-compartment negative-control markers
-   (e.g., canonical stromal ECM markers COL1A1/DCN/POSTN/FAP inside epithelium) alongside
-   donor-matched healthy-tissue negative controls.
-"""
+"""LIS-NicheDE: Lateral-Isolated Subcellular Spatial Niche Differential Expression."""
 from dataclasses import dataclass
 import numpy as np
 import pandas as pd
@@ -44,6 +31,34 @@ def compute_nearest_distances(query_xy: np.ndarray, ref_xy: np.ndarray) -> np.nd
     return d.astype(np.float64)
 
 
+def _compute_ef_ratios(
+    expr_df: pd.DataFrame,
+    genes: list[str],
+    epi_mask: np.ndarray,
+    niche_mask: np.ndarray,
+    is_log1p: bool = False,
+) -> dict[str, float]:
+    """Compute global epithelial-to-fibroblast mean expression ratios with clean 0/0 handling."""
+    sub_epi = expr_df.loc[epi_mask, genes]
+    sub_fib = expr_df.loc[niche_mask, genes]
+    if is_log1p:
+        epi_means = np.expm1(sub_epi.to_numpy(dtype=np.float64)).mean(axis=0)
+        fib_means = np.expm1(sub_fib.to_numpy(dtype=np.float64)).mean(axis=0)
+    else:
+        epi_means = sub_epi.to_numpy(dtype=np.float64).mean(axis=0)
+        fib_means = sub_fib.to_numpy(dtype=np.float64).mean(axis=0)
+
+    out: dict[str, float] = {}
+    for g, em, fm in zip(genes, epi_means, fib_means):
+        if not np.isfinite(em) or not np.isfinite(fm) or (em <= 0.0 and fm <= 0.0):
+            out[g] = float("nan")
+        elif fm <= 0.0:
+            out[g] = float("inf")
+        else:
+            out[g] = float(em / fm)
+    return out
+
+
 def run_paired_niche_de(
     expr_df: pd.DataFrame,
     meta_df: pd.DataFrame,
@@ -62,13 +77,15 @@ def run_paired_niche_de(
     r_lesion_excl: float = 30.0,
     r_immune_excl: float = 20.0,
     min_cells_per_arm: int = 5,
+    min_nonzero_units: int = 5,
     spillover_ratio_cap: float = 1.0,
+    is_log1p: bool = False,
 ) -> pd.DataFrame:
     """Benchmark 3 spatial niche-DE estimators side-by-side on identical cells:
-      M1_Naive_AllEpi: All epithelial cells (<= r_near vs > r_far from niche) — no lesion/immune/spillover control
-      M2_NormalEpi_NoIso: Normal epithelial cells only, without lateral lesion/immune exclusion
-      M3_LIS_NicheDE: Strictly laterally isolated normal epithelium (> r_lesion_excl from lesion,
-                      > r_immune_excl from immune) + empirical Epi/Fibro spillover gate (>= spillover_ratio_cap)
+      M1_Naive_AllEpi: All epithelial cells (<= r_near vs > r_far from niche)
+      M2_NormalEpi_NoIso: Normal epithelial cells only, without lateral exclusion
+      M3_LIS_NicheDE: Laterally isolated normal epithelium (> r_lesion_excl from lesion,
+                      > r_immune_excl from immune) + empirical Epi/Fibro spillover gate (> spillover_ratio_cap)
     """
     all_genes = [(g, "Epithelial_Target") for g in target_genes if g in expr_df.columns] + [
         (g, "Stromal_Spillover_NegCtrl") for g in neg_ctrl_genes if g in expr_df.columns
@@ -76,12 +93,9 @@ def run_paired_niche_de(
     if not all_genes:
         return pd.DataFrame()
 
-    # Global Epi-to-Fibro specificity ratio for empirical spillover gating
-    epi_means = expr_df.loc[epi_mask, [g for g, _ in all_genes]].mean(axis=0)
-    fib_means = expr_df.loc[niche_mask, [g for g, _ in all_genes]].mean(axis=0)
-    ef_ratio = (epi_means / fib_means.replace(0, np.nan)).fillna(np.inf).to_dict()
+    gene_names = [g for g, _ in all_genes]
+    ef_ratio = _compute_ef_ratios(expr_df, gene_names, epi_mask, niche_mask, is_log1p=is_log1p)
 
-    # Pre-compute within-unit nearest distances (strictly respecting FOV/slide geometry!)
     n = len(meta_df)
     d_niche = np.full(n, np.inf, dtype=np.float64)
     d_lesion = np.full(n, np.inf, dtype=np.float64)
@@ -92,12 +106,9 @@ def run_paired_niche_de(
     for u in pd.unique(units):
         idx = np.where(units == u)[0]
         q_xy = xy[idx]
-        n_idx = idx[niche_mask[idx]]
-        l_idx = idx[lesion_epi_mask[idx]]
-        i_idx = idx[immune_mask[idx]]
-        d_niche[idx] = compute_nearest_distances(q_xy, xy[n_idx])
-        d_lesion[idx] = compute_nearest_distances(q_xy, xy[l_idx])
-        d_immune[idx] = compute_nearest_distances(q_xy, xy[i_idx])
+        d_niche[idx] = compute_nearest_distances(q_xy, xy[idx[niche_mask[idx]]])
+        d_lesion[idx] = compute_nearest_distances(q_xy, xy[idx[lesion_epi_mask[idx]]])
+        d_immune[idx] = compute_nearest_distances(q_xy, xy[idx[immune_mask[idx]]])
 
     method_masks = {
         "M1_Naive_AllEpi": epi_mask,
@@ -109,9 +120,7 @@ def run_paired_niche_de(
     for m_name, m_mask in method_masks.items():
         near_all = m_mask & (d_niche <= r_near)
         far_all = m_mask & (d_niche > r_far)
-        # Unit-paired aggregation
-        valid_units = []
-        u_near_idx, u_far_idx = {}, {}
+        valid_units, u_near_idx, u_far_idx = [], {}, {}
         for u in pd.unique(units):
             u_m = units == u
             ni = np.where(u_m & near_all)[0]
@@ -126,15 +135,11 @@ def run_paired_niche_de(
             near_u = np.array([vals[u_near_idx[u]].mean() for u in valid_units], dtype=np.float64)
             far_u = np.array([vals[u_far_idx[u]].mean() for u in valid_units], dtype=np.float64)
             diffs = near_u - far_u
+            nz = diffs[np.abs(diffs) > 1e-12]
+            p_raw = float(stats.wilcoxon(nz).pvalue) if len(nz) >= min_nonzero_units else 1.0
             ratio = float(ef_ratio.get(g, np.nan))
-            # LIS-NicheDE explicitly flags/rejects genes failing compartment specificity ratio (< spillover_ratio_cap)
-            if m_name == "M3_LIS_NicheDE" and np.isfinite(ratio) and ratio < spillover_ratio_cap:
-                p_val = 1.0  # Gated out by compartment-specificity spillover filter
-                gated_out = True
-            else:
-                gated_out = False
-                nz = diffs[np.abs(diffs) > 1e-12]
-                p_val = float(stats.wilcoxon(nz).pvalue) if len(nz) >= 6 else 1.0
+            gated_out = bool(m_name == "M3_LIS_NicheDE" and (np.isnan(ratio) or ratio <= spillover_ratio_cap))
+            p_val = 1.0 if gated_out else p_raw
             records.append({
                 "organ": organ,
                 "method": m_name,
@@ -145,6 +150,7 @@ def run_paired_niche_de(
                 "far_med": float(np.median(far_u)) if len(far_u) else np.nan,
                 "delta_med": float(np.median(diffs)) if len(diffs) else np.nan,
                 "frac_pos": float(np.mean(diffs > 0)) if len(diffs) else np.nan,
+                "wilcoxon_p_raw": p_raw,
                 "wilcoxon_p": p_val,
                 "epi_to_fibro_ratio": ratio,
                 "spillover_gated": gated_out,
@@ -161,12 +167,14 @@ def apply_lis_gate(
 ) -> pd.DataFrame:
     """Compose the post-hoc empirical compartment-specificity LIS-Gate onto any upstream DE table.
 
-    Compatible with pre-processed outputs from Proseg, ovrlpy, scAR, or standard cell masks.
+    Requires strict inequality ``ratio > ratio_cap`` (or ``log2_ratio > log2(ratio_cap)``);
+    genes with ``-inf`` (zero epithelial expression), ``NaN`` (0/0 unexpressed), or
+    ``<= threshold`` are gated out (``lis_gated = True``, ``p_lis_gated = 1.0``).
     """
     out = de_df.copy()
     ratios = out[ratio_col].astype(np.float64).values
-    thr = np.log2(ratio_cap) if is_log2_ratio else float(ratio_cap)
-    gated = np.isfinite(ratios) & (ratios < thr)
+    thr = float(np.log2(ratio_cap)) if is_log2_ratio else float(ratio_cap)
+    gated = np.isnan(ratios) | (ratios <= thr)
     out["lis_gated"] = gated
     out["p_lis_gated"] = np.where(gated, 1.0, out[p_col].astype(np.float64).values)
     return out

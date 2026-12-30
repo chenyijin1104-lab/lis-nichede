@@ -5,7 +5,7 @@
 [![CI](https://github.com/chenyijin1104-lab/lis-nichede/actions/workflows/ci.yml/badge.svg)](https://github.com/chenyijin1104-lab/lis-nichede/actions/workflows/ci.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25758449.svg)](https://doi.org/10.5281/zenodo.25758449)
 
-`lis_nichede` (`v0.3.0`) is an open-source, Scanpy/AnnData-native Python package and reproducible multi-organ analysis archive for separating epithelial-intrinsic microenvironmental signaling from lateral and 3D axial transcript-segmentation spillover in subcellular spatial transcriptomics (10x Xenium, NanoString CosMx, MERFISH).
+`lis_nichede` (`v0.3.1`) is an open-source, Scanpy/AnnData-native Python package and reproducible multi-organ analysis archive for separating epithelial-intrinsic microenvironmental signaling from lateral and 3D axial transcript-segmentation spillover in subcellular spatial transcriptomics (10x Xenium, NanoString CosMx, MERFISH).
 
 ## Core Methodological Safeguards
 
@@ -87,7 +87,7 @@ Across `18` deduplicated human kidney Xenium biopsies (`313,693` QC cells, `17,3
 | ResolVI (`scvi-tools v1.4.2`, GPU) | Matrix + GPU | 3 (60%) | 3 (17.6%) | 3 | 0.500 | 0.462 | 1,177.3 s | 445.5 MB Py + GPU |
 | scAR (`UNASSIGNED` ambient NB, GPU) | Matrix + Unassigned | 5 (100%) | 6 (35.3%) | 6 | 0.667 | 0.632 | 894.3 s | 203.1 MB Py + GPU |
 | 15-μm Spatial-Lag OLS | Matrix | 1 (20%) | 1 (5.9%) | 4 | 0.727 | 0.667 | 1.972 s | 34.5 MB heap |
-| **LIS-Gate (Matrix-Only; 2-fold disjoint: 0/19 FP)** | **Matrix** | **0 (0%)** | **0 (0%)** | **4** | **0.800** | **0.727** | **0.131 s (19.0 s disk)** | **3.5 MB heap (754 MB RSS)** |
+| **LIS-Gate (Matrix-Only; 2-fold disjoint: 0/19 & 1/19 FP)** | **Matrix** | **0 (0%)** | **0 (0%)** | **4** | **0.800** | **0.727** | **0.131 s (17.2 s disk)** | **3.5 MB heap (754 MB RSS)** |
 | **Proseg v3.2.0 (Self-Typed) + LIS-Gate** | 3D Transcripts | **0 (0%)** | **0 (0%)** | **4 (5/7 All-7)** | **0.800** | **0.833** | 6,063.9 s | 3.82 GB OS RSS |
 | **scAR + LIS-Gate (`JUN` +0.024 boundary)** | Matrix + Unassigned | **0 (0%)** | **0 (0%)** | **5** | **0.909** | **0.833** | 894.5 s | 203.1 MB Py + GPU |
 
@@ -96,7 +96,7 @@ Across `18` deduplicated human kidney Xenium biopsies (`313,693` QC cells, `17,3
 - `lis_nichede/`: Installable Python package (`spatial.py` array/DataFrame engine, `anndata_api.py` Scanpy/AnnData wrapper, `apply_lis_gate` post-hoc composer).
 - `examples/`: Self-contained 2-second `quickstart_anndata.py` demo and authentic `GSE286184` 50-gene summary CSV.
 - `tests/`: Automated `pytest` verification suite covering 2D KD-tree geometry, sparse/dense `AnnData` parity, spillover rejection, and post-hoc gating.
-- `reproducibility_scripts/`: Full sanitized analysis, third-party benchmark, and 600-DPI figure-generation scripts accompanying the manuscript.
+- `reproducibility_scripts/` (or `scripts/` in the offline peer-review zip): Full sanitized analysis, third-party benchmark, and 600-DPI figure-generation scripts accompanying the manuscript.
 
 ## Testing
 

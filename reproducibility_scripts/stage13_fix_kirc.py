@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 from scipy import sparse
 
-sys.path.insert(0, r".\scripts")
+sys.path.insert(0, os.path.join(".", "scripts"))
 from stage13_local_pancancer_part3 import RAW_DIR, OUT_DIR, TRACK_GENES, score_donor_pb, summarize_cohort
 
 f_sm = os.path.join(RAW_DIR, "GSE159115_series_matrix.txt.gz")
